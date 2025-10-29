@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-people"></i> Manage Students
+                </h1>
+                <p class="text-muted">Register students in the system</p>
+            </div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoAluno">
+                <i class="bi bi-plus-circle"></i> New Student
+            </button>
+        </div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-list-check"></i> Students List
+                    </h5>
+                    <span class="badge bg-info">{{ alunos|length }} students registered</span>
+                </div>
+                
+                {% if alunos %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Student ID (RA)</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Registered Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for aluno in alunos %}
+                            <tr>
+                                <td><strong>{{ aluno.ra }}</strong></td>
+                                <td>
+                                    <i class="bi bi-person-fill"></i> {{ aluno.nome_completo }}
+                                </td>
+                                <td>{{ aluno.email }}</td>
+                                <td>{{ aluno.data_cadastro.strftime('%Y-%m-%d') if aluno.data_cadastro else 'N/A' }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" title="View attendance">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-people" style="font-size: 4rem; color: #cbd5e1;"></i>
+                    <h4 class="mt-3 mb-2">No students registered</h4>
+                    <p class="text-muted mb-4">Add students to start tracking attendance</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoAluno">
+                        <i class="bi bi-plus-circle"></i> Register First Student
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Novo Aluno -->
+<div class="modal fade" id="modalNovoAluno" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Register New Student
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/admin/aluno/novo" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="ra" class="form-label">Student ID (RA) *</label>
+                        <input type="text" class="form-control" id="ra" name="ra" placeholder="20231001" required>
+                        <small class="text-muted">Unique student registration number</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="nome_completo" class="form-label">Full Name *</label>
+                        <input type="text" class="form-control" id="nome_completo" name="nome_completo" placeholder="John Doe" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email *</label>
+                        <input type="email" class="form-control" id="email" name="email" placeholder="student@university.edu" required>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <small>
+                            <strong>Note:</strong> Students will use their RA to mark attendance via QR code scanning.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Register Student
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

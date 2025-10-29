@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Registrar Presença - {{ aula.nome_materia }}{% endblock %} - QRClass</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    
+    {% block extra_css %}
+<style>
+    .presenca-container {
+        max-width: 600px;
+        margin: 2rem auto;
+    }
+    
+    .aula-info {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+    
+    .aula-info h2 {
+        margin-bottom: 1rem;
+        font-size: 1.8rem;
+    }
+    
+    .aula-info .info-item {
+        display: inline-block;
+        margin: 0.5rem 1rem;
+        font-size: 0.95rem;
+    }
+    
+    .form-floating label {
+        color: #64748b;
+    }
+    
+    .location-status {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-top: 1rem;
+        display: none;
+    }
+    
+    .location-status.loading {
+        background-color: #e0f2fe;
+        color: #0369a1;
+        display: block;
+    }
+    
+    .location-status.success {
+        background-color: #dcfce7;
+        color: #166534;
+        display: block;
+    }
+    
+    .location-status.error {
+        background-color: #fee2e2;
+        color: #991b1b;
+        display: block;
+    }
+    
+    #btnRegistrar:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    
+    .qrclass-logo {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        font-size: 1.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+</style>
+{% endblock %}
+
+</head>
+<body style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh;">
+    
+    <div class="qrclass-logo">
+        <i class="bi bi-qr-code"></i> QRClass
+    </div>
+    
+    {% block content %}
+<div class="presenca-container">
+    <!-- Informações da Aula -->
+    <div class="aula-info">
+        <h2>
+            <i class="bi bi-book-fill"></i><br>
+            {{ aula.nome_materia }}
+        </h2>
+        <div class="info-item">
+            <i class="bi bi-building"></i> {{ aula.faculdade.nome }}
+        </div>
+        {% if aula.sala %}
+        <div class="info-item">
+            <i class="bi bi-door-closed"></i> Sala {{ aula.sala }}
+        </div>
+        {% endif %}
+        {% if aula.periodo %}
+        <div class="info-item">
+            <i class="bi bi-clock"></i> {{ aula.periodo }}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Formulário de Presença -->
+    <div class="card">
+        <div class="card-body p-4">
+            <h5 class="card-title mb-4">
+                <i class="bi bi-person-check"></i> Registrar Presença
+            </h5>
+            
+            <form id="formPresenca">
+                <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="ra" placeholder="RA" required>
+                    <label for="ra">
+                        <i class="bi bi-card-text"></i> RA (Registro Acadêmico)
+                    </label>
+                </div>
+                
+                <div class="form-floating mb-3">
+                    <input type="email" class="form-control" id="email" placeholder="Email" required>
+                    <label for="email">
+                        <i class="bi bi-envelope"></i> E-mail
+                    </label>
+                </div>
+                
+                <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="nome" placeholder="Nome" required>
+                    <label for="nome">
+                        <i class="bi bi-person"></i> Nome Completo
+                    </label>
+                </div>
+                
+                <!-- Status de Localização -->
+                <div id="locationStatus" class="location-status" style="display: none;">
+                    <div class="d-flex align-items-center">
+                        <div class="spinner-border spinner-border-sm me-2" role="status" id="locationSpinner">
+                            <span class="visually-hidden">Carregando...</span>
+                        </div>
+                        <span id="locationMessage">Obtendo sua localização...</span>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i>
+                    <small><strong>Importante:</strong> Sua localização GPS será capturada apenas quando você clicar em "Registrar Presença" para garantir que você está realmente na faculdade neste momento.</small>
+                </div>
+                
+                <div class="d-grid gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg" id="btnRegistrar">
+                        <i class="bi bi-check-circle"></i> Registrar Presença
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="text-center mt-3">
+        <small class="text-muted">
+            <i class="bi bi-shield-check"></i> 
+            Seus dados são protegidos e usados apenas para controle de presença
+        </small>
+    </div>
+</div>
+
+<!-- Modal de Resultado -->
+<div class="modal fade" id="modalResultado" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="modalTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div id="modalIcon" class="mb-3"></div>
+                <p id="modalMessage" class="mb-0"></p>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+{% block extra_js %}
+<script>
+    let latitude = null;
+    let longitude = null;
+    const codigoQR = "{{ aula.codigo_qr }}";
+    
+    // NÃO capturar localização ao carregar - apenas quando clicar em registrar
+    // Esta mudança garante que o aluno esteja realmente na faculdade no momento do registro
+    
+    function obterLocalizacao() {
+        return new Promise((resolve, reject) => {
+            const statusDiv = document.getElementById('locationStatus');
+            const messageSpan = document.getElementById('locationMessage');
+            const spinner = document.getElementById('locationSpinner');
+            
+            statusDiv.className = 'location-status loading';
+            spinner.style.display = 'inline-block';
+            messageSpan.innerHTML = 'Obtendo sua localização atual...';
+            
+            if (!navigator.geolocation) {
+                statusDiv.className = 'location-status error';
+                messageSpan.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Seu navegador não suporta geolocalização';
+                reject('Geolocalização não suportada');
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    latitude = position.coords.latitude;
+                    longitude = position.coords.longitude;
+                    
+                    statusDiv.className = 'location-status success';
+                    spinner.style.display = 'none';
+                    messageSpan.innerHTML = `<i class="bi bi-geo-alt-fill"></i> Localização capturada: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+                    
+                    resolve({ latitude, longitude });
+                },
+                function(error) {
+                    let errorMsg = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Você negou a permissão de localização. Por favor, permita o acesso para registrar presença.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Informação de localização indisponível.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Tempo esgotado ao obter localização. Tente novamente.';
+                            break;
+                        default:
+                            errorMsg = 'Erro desconhecido ao obter localização.';
+                    }
+                    
+                    statusDiv.className = 'location-status error';
+                    spinner.style.display = 'none';
+                    messageSpan.innerHTML = `<i class="bi bi-exclamation-triangle"></i> ${errorMsg}`;
+                    
+                    reject(errorMsg);
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0  // Sempre pegar localização fresca, não usar cache
+                }
+            );
+        });
+    }
+    
+    // Submeter formulário
+    document.getElementById('formPresenca').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const btnRegistrar = document.getElementById('btnRegistrar');
+        btnRegistrar.disabled = true;
+        btnRegistrar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Obtendo localização...';
+        
+        try {
+            // Capturar localização APENAS AGORA, no momento do clique
+            const localizacao = await obterLocalizacao();
+            
+            btnRegistrar.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Registrando presença...';
+            
+            const dados = {
+                ra: document.getElementById('ra').value,
+                email: document.getElementById('email').value,
+                nome: document.getElementById('nome').value,
+                latitude: localizacao.latitude,
+                longitude: localizacao.longitude,
+                codigo_qr: codigoQR
+            };
+            
+            const response = await fetch('/registrar_presenca', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(dados)
+            });
+            
+            const data = await response.json();
+            
+            btnRegistrar.innerHTML = '<i class="bi bi-check-circle"></i> Registrar Presença';
+            
+            if (data.sucesso) {
+                mostrarResultado(
+                    'Presença Registrada!',
+                    data.mensagem,
+                    data.esta_na_faculdade ? 'success' : 'warning'
+                );
+                
+                // Limpar formulário
+                document.getElementById('formPresenca').reset();
+                
+                // Limpar status de localização
+                document.getElementById('locationStatus').style.display = 'none';
+            } else {
+                mostrarResultado(
+                    'Erro',
+                    data.erro || 'Ocorreu um erro ao registrar a presença.',
+                    'error'
+                );
+            }
+        } catch (error) {
+            console.error('Erro:', error);
+            btnRegistrar.innerHTML = '<i class="bi bi-check-circle"></i> Registrar Presença';
+            
+            mostrarResultado(
+                'Erro ao Obter Localização',
+                typeof error === 'string' ? error : 'Não foi possível obter sua localização. Verifique as permissões do navegador.',
+                'error'
+            );
+        } finally {
+            btnRegistrar.disabled = false;
+        }
+    });
+    
+    function mostrarResultado(titulo, mensagem, tipo) {
+        const modal = new bootstrap.Modal(document.getElementById('modalResultado'));
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalIcon = document.getElementById('modalIcon');
+        
+        modalTitle.textContent = titulo;
+        modalMessage.textContent = mensagem;
+        
+        let iconHTML = '';
+        if (tipo === 'success') {
+            iconHTML = '<i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>';
+        } else if (tipo === 'warning') {
+            iconHTML = '<i class="bi bi-exclamation-triangle-fill text-warning" style="font-size: 4rem;"></i>';
+        } else {
+            iconHTML = '<i class="bi bi-x-circle-fill text-danger" style="font-size: 4rem;"></i>';
+        }
+        
+        modalIcon.innerHTML = iconHTML;
+        modal.show();
+    }
+</script>
+{% endblock %}
+
+</body>
+</html>

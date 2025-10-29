@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Gestão de Aulas{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-book"></i> Gestão de Aulas
+                </h1>
+                <p class="text-muted">Cadastre e gerencie as disciplinas do sistema</p>
+            </div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovaAula">
+                <i class="bi bi-plus-circle"></i> Nova Aula
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Lista de Aulas -->
+<div class="row">
+    {% if aulas %}
+        {% for aula in aulas %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ aula.nome_materia }}</h5>
+                        {% if aula.esta_valida %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-check-circle"></i> Ativa
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger">
+                                <i class="bi bi-x-circle"></i> Expirada
+                            </span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-building"></i> {{ aula.faculdade.nome }}
+                        </p>
+                        {% if aula.sala %}
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-door-closed"></i> Sala {{ aula.sala }}
+                        </p>
+                        {% endif %}
+                        {% if aula.periodo %}
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-clock"></i> {{ aula.periodo }}
+                        </p>
+                        {% endif %}
+                        {% if aula.validade %}
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-calendar-event"></i> 
+                            Válida até {{ aula.validade.strftime('%d/%m/%Y %H:%M') }}
+                        </p>
+                        {% else %}
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-infinity"></i> Sem data de expiração
+                        </p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <a href="/aula/{{ aula.id }}/qrcode" target="_blank" class="btn btn-outline-primary btn-sm flex-fill">
+                            <i class="bi bi-qr-code"></i> QR Code
+                        </a>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="copiarLink('{{ aula.codigo_qr }}')">
+                            <i class="bi bi-link-45deg"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #cbd5e1;"></i>
+                    <h4 class="mt-3 mb-2">Nenhuma aula cadastrada</h4>
+                    <p class="text-muted mb-4">Comece criando sua primeira aula</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovaAula">
+                        <i class="bi bi-plus-circle"></i> Criar Primeira Aula
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal Nova Aula -->
+<div class="modal fade" id="modalNovaAula" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Nova Aula
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/aula/nova" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nome_materia" class="form-label">Nome da Matéria *</label>
+                        <input type="text" class="form-control" id="nome_materia" name="nome_materia" required>
+                        <small class="text-muted">Ex: Cálculo I, Programação Web, etc.</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="faculdade_id" class="form-label">Faculdade *</label>
+                        <select class="form-select" id="faculdade_id" name="faculdade_id" required>
+                            <option value="">Selecione...</option>
+                            {% for faculdade in faculdades %}
+                            <option value="{{ faculdade.id }}">{{ faculdade.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="sala" class="form-label">Sala</label>
+                        <input type="text" class="form-control" id="sala" name="sala" placeholder="Ex: A101, Lab 3">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="periodo" class="form-label">Período</label>
+                        <select class="form-select" id="periodo" name="periodo">
+                            <option value="">Selecione...</option>
+                            <option value="Manhã">Manhã</option>
+                            <option value="Tarde">Tarde</option>
+                            <option value="Noite">Noite</option>
+                            <option value="Integral">Integral</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="dia_semana" class="form-label">Dia da Semana *</label>
+                        <select class="form-select" id="dia_semana" name="dia_semana" required>
+                            <option value="">Selecione...</option>
+                            <option value="Segunda-feira">Segunda-feira</option>
+                            <option value="Terça-feira">Terça-feira</option>
+                            <option value="Quarta-feira">Quarta-feira</option>
+                            <option value="Quinta-feira">Quinta-feira</option>
+                            <option value="Sexta-feira">Sexta-feira</option>
+                            <option value="Sábado">Sábado</option>
+                        </select>
+                        <small class="text-muted">Dia da semana em que a matéria é ministrada</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="validade_dias" class="form-label">Validade (em dias)</label>
+                        <input type="number" class="form-control" id="validade_dias" name="validade_dias" 
+                               min="1" placeholder="Deixe vazio para sem expiração">
+                        <small class="text-muted">
+                            O QR Code expirará após este período. Deixe vazio para QR Code permanente.
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save"></i> Criar Aula
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast para feedback -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="toastCopiar" class="toast" role="alert">
+        <div class="toast-header">
+            <i class="bi bi-check-circle-fill text-success me-2"></i>
+            <strong class="me-auto">Sucesso</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body">
+            Link copiado para a área de transferência!
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function copiarLink(codigoQR) {
+        const url = window.location.origin + '/presenca/' + codigoQR;
+        navigator.clipboard.writeText(url).then(function() {
+            const toast = new bootstrap.Toast(document.getElementById('toastCopiar'));
+            toast.show();
+        }).catch(function(err) {
+            alert('Erro ao copiar link: ' + err);
+        });
+    }
+</script>
+{% endblock %}

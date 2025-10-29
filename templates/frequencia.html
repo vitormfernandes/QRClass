@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Relatório de Frequência{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-bar-chart"></i> Relatório de Frequência
+        </h1>
+        <p class="text-muted">Acompanhe a frequência dos alunos por disciplina</p>
+    </div>
+</div>
+
+<!-- Filtro -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="card-title">
+                    <i class="bi bi-funnel"></i> Filtrar por Aula
+                </h6>
+                <form action="/relatorios/frequencia" method="GET" class="row g-3">
+                    <div class="col-md-8">
+                        <select class="form-select" name="aula_id">
+                            <option value="">Todas as aulas</option>
+                            {% for aula in aulas %}
+                            <option value="{{ aula.id }}" {% if aula_selecionada == aula.id %}selected{% endif %}>
+                                {{ aula.nome_materia }} - {{ aula.faculdade.nome }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Filtrar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Frequência -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-4">
+                    <i class="bi bi-list-check"></i> Frequência dos Alunos
+                </h5>
+                
+                {% if frequencia %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>RA</th>
+                                <th>Nome</th>
+                                <th>E-mail</th>
+                                <th class="text-center">Total de Registros</th>
+                                <th class="text-center">Presenças Válidas</th>
+                                <th class="text-center">Taxa de Validação</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in frequencia %}
+                            <tr>
+                                <td><strong>{{ item.usuario.ra }}</strong></td>
+                                <td>{{ item.usuario.nome_completo }}</td>
+                                <td>{{ item.usuario.email }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-secondary">{{ item.total }}</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success">{{ item.validas }}</span>
+                                </td>
+                                <td class="text-center">
+                                    {% set taxa = (item.validas / item.total * 100) if item.total > 0 else 0 %}
+                                    <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar {% if taxa >= 75 %}bg-success{% elif taxa >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                             role="progressbar" 
+                                             style="width: {{ taxa }}%">
+                                            {{ "%.0f"|format(taxa) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Estatísticas Resumidas -->
+                <div class="row mt-4 pt-4 border-top">
+                    <div class="col-md-4 text-center">
+                        <h3 class="text-primary">{{ frequencia|length }}</h3>
+                        <p class="text-muted">Total de Alunos</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h3 class="text-info">
+                            {{ frequencia|sum(attribute='total') }}
+                        </h3>
+                        <p class="text-muted">Total de Registros</p>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <h3 class="text-success">
+                            {{ frequencia|sum(attribute='validas') }}
+                        </h3>
+                        <p class="text-muted">Presenças Válidas</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem; color: #cbd5e1;"></i>
+                    <h4 class="mt-3 mb-2">Nenhum registro encontrado</h4>
+                    <p class="text-muted">Ainda não há presenças registradas para exibir</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

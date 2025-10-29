@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistema de Presença{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <h1 class="h3 mb-0">
+            <i class="bi bi-speedometer2"></i> Dashboard de Controle
+        </h1>
+        <p class="text-muted">Visão geral do sistema de presença acadêmica</p>
+    </div>
+</div>
+
+<!-- Estatísticas Principais -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card">
+            <div class="stat-number text-primary" id="totalAlunos">{{ total_alunos }}</div>
+            <div class="stat-label">Total de Alunos</div>
+            <small class="text-muted">
+                <i class="bi bi-person-fill"></i> Cadastrados
+            </small>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card info">
+            <div class="stat-number text-info" id="totalAulas">{{ aulas|length }}</div>
+            <div class="stat-label">Aulas Ativas</div>
+            <small class="text-muted">
+                <i class="bi bi-book-fill"></i> Disciplinas
+            </small>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card success">
+            <div class="stat-number text-success" id="presencasValidas">-</div>
+            <div class="stat-label">Presenças Válidas</div>
+            <small class="text-muted">
+                <i class="bi bi-check-circle-fill"></i> <span id="taxaValidacao">-</span>% validadas
+            </small>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stat-card warning">
+            <div class="stat-number text-warning" id="presencasHoje">-</div>
+            <div class="stat-label">Presenças Hoje</div>
+            <small class="text-muted">
+                <i class="bi bi-calendar-check-fill"></i> Últimas 24h
+            </small>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Gráfico de Presenças por Aula -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-4">
+                    <i class="bi bi-bar-chart-fill"></i> Top 5 Aulas com Mais Presenças
+                </h5>
+                <canvas id="chartAulas" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Lista de Faculdades -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-4">
+                    <i class="bi bi-building"></i> Faculdades Cadastradas
+                </h5>
+                {% if faculdades %}
+                    <div class="list-group list-group-flush">
+                        {% for faculdade in faculdades %}
+                        <div class="list-group-item border-0 px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ faculdade.nome }}</h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-geo-alt-fill"></i> 
+                                        {{ "%.4f"|format(faculdade.latitude) }}, {{ "%.4f"|format(faculdade.longitude) }}
+                                    </small>
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="bi bi-circle-fill"></i> 
+                                        Raio: {{ faculdade.raio_metros }}m
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center py-4">Nenhuma faculdade cadastrada</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aulas Recentes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-list-check"></i> Aulas Cadastradas
+                    </h5>
+                    <a href="/aulas" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle"></i> Nova Aula
+                    </a>
+                </div>
+                
+                {% if aulas %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Matéria</th>
+                                <th>Faculdade</th>
+                                <th>Sala</th>
+                                <th>Período</th>
+                                <th>Validade</th>
+                                <th>QR Code</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for aula in aulas[:10] %}
+                            <tr>
+                                <td><strong>{{ aula.nome_materia }}</strong></td>
+                                <td>{{ aula.faculdade.nome }}</td>
+                                <td>{{ aula.sala or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ aula.periodo or 'Integral' }}</span>
+                                </td>
+                                <td>
+                                    {% if aula.validade %}
+                                        {% if aula.esta_valida %}
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle"></i> Válida
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-danger">
+                                                <i class="bi bi-x-circle"></i> Expirada
+                                            </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-infinity"></i> Permanente
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="/aula/{{ aula.id }}/qrcode" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-qr-code"></i> Ver QR
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                    <p class="text-muted text-center py-4">Nenhuma aula cadastrada ainda</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Atualizar estatísticas em tempo real
+    function atualizarStats() {
+        fetch('/api/dashboard/stats')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('totalAlunos').textContent = data.total_alunos;
+                document.getElementById('totalAulas').textContent = data.total_aulas;
+                document.getElementById('presencasValidas').textContent = data.presencas_validas;
+                document.getElementById('presencasHoje').textContent = data.presencas_hoje;
+                document.getElementById('taxaValidacao').textContent = data.taxa_validacao;
+                
+                // Atualizar gráfico
+                atualizarGrafico(data.top_aulas);
+            })
+            .catch(error => console.error('Erro ao atualizar estatísticas:', error));
+    }
+    
+    // Gráfico de aulas
+    let chartAulas = null;
+    
+    function atualizarGrafico(topAulas) {
+        const ctx = document.getElementById('chartAulas').getContext('2d');
+        
+        const labels = topAulas.map(a => a.nome);
+        const valores = topAulas.map(a => a.total);
+        
+        if (chartAulas) {
+            chartAulas.destroy();
+        }
+        
+        chartAulas = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Número de Presenças',
+                    data: valores,
+                    backgroundColor: 'rgba(37, 99, 235, 0.7)',
+                    borderColor: 'rgba(37, 99, 235, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Atualizar a cada 30 segundos
+    atualizarStats();
+    setInterval(atualizarStats, 30000);
+</script>
+{% endblock %}
